@@ -38,13 +38,21 @@ class JSModuleRegistration:
     async def async_register(self) -> None:
         """Register frontend resources."""
         await self._async_register_path()
-        if self.lovelace and self.lovelace.mode == "storage":
+        if self.lovelace and self._is_storage_mode():
             await self._async_wait_for_lovelace_resources()
         else:
             _LOGGER.debug(
                 "Lovelace not in storage mode. Manual resource registration required: %s",
                 f"{URL_BASE}/{JSMODULES[0]['filename']}",
             )
+
+    def _is_storage_mode(self) -> bool:
+        """Return True if Lovelace resources are kept in storage."""
+        # Home Assistant 2026.2 renamed LovelaceData.mode to resource_mode
+        return "storage" in (
+            getattr(self.lovelace, "resource_mode", None),
+            getattr(self.lovelace, "mode", None),
+        )
 
     async def _async_register_path(self) -> None:
         """Register static HTTP paths (current + legacy for backward compat)."""
@@ -133,7 +141,7 @@ class JSModuleRegistration:
 
     async def async_unregister(self) -> None:
         """Unregister JavaScript modules (for cleanup on uninstall)."""
-        if not self.lovelace or self.lovelace.mode != "storage":
+        if not self.lovelace or not self._is_storage_mode():
             return
 
         if not self.lovelace.resources.loaded:
