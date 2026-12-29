@@ -220,6 +220,19 @@ class TestJSModuleRegistrationRegister:
         )
 
     @pytest.mark.asyncio
+    async def test_register_with_resource_mode(self, mock_hass_storage_mode):
+        """Test async_register with the LovelaceData of HA 2026.2+, which has no mode."""
+        mock_lovelace = MagicMock(spec=["resource_mode", "resources"])
+        mock_lovelace.resource_mode = "storage"
+        mock_lovelace.resources = mock_hass_storage_mode.data["lovelace"].resources
+        mock_hass_storage_mode.data = {"lovelace": mock_lovelace}
+        registration = JSModuleRegistration(mock_hass_storage_mode)
+
+        await registration.async_register()
+
+        mock_lovelace.resources.async_create_item.assert_called()
+
+    @pytest.mark.asyncio
     async def test_register_without_lovelace(self):
         """Test async_register when lovelace is not available."""
         mock_hass = MagicMock()
